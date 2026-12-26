@@ -7,14 +7,13 @@ const PORT = process.env.PORT ?? 3000;
 const app = express();
 app.use(express.json());
 app.use(morgan("dev"));
-app.use(cors({
-  origin: ["http://localhost:5173", "http://localhost:5174", `${process.env.CLIENT_URL}`]
-}));
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL,
+  }),
+);
 
-
-
-app.use("/", swaggerUi.serve, swaggerUi.setup(openApiSpec));
-
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
 app.get("/todos", async (req: Request, res: Response) => {
   try {
@@ -109,7 +108,7 @@ app.delete("/delete-todo/:id", async (req: Request, res: Response) => {
     );
     if (data.rows.length === 0) {
       return res.status(404).json({ message: "Todo not found" });
-    }                                                          
+    }
     return res.status(200).json({
       success: true,
       message: "Todo deleted",
