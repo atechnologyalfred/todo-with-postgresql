@@ -13,7 +13,11 @@ app.use(
   }),
 );
 
-app.use("/", swaggerUi.serve, swaggerUi.setup(openApiSpec));
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
+
+app.get("/", (req, res) => {
+  res.redirect("/api-docs");
+});
 
 app.get("/todos", async (req: Request, res: Response) => {
   try {
