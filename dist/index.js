@@ -2,12 +2,20 @@ import { express, pool, cors, morgan, dotenv } from "./imports.js";
 import swaggerUi from "swagger-ui-express";
 import openApiSpec from "./openapi.js";
 dotenv.config();
+const PORT = process.env.PORT ?? 3000;
 const app = express();
-app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
-const PORT = process.env.PORT ?? 3000;
+app.use(cors({
+    origin: process.env.CLIENT_URL,
+}));
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiSpec, { customSiteTitle: "Todo API Documentation" }));
+app.get("/api-docs.json", (_req, res) => {
+    res.json(openApiSpec);
+});
+app.get("/", (req, res) => {
+    res.redirect("/api-docs");
+});
 app.get("/todos", async (req, res) => {
     try {
         const data = await pool.query("SELECT * from todo");
@@ -18,9 +26,8 @@ app.get("/todos", async (req, res) => {
         });
     }
     catch (err) {
-        console.error(err instanceof Error
-            ? err.message
-            : res.status(500).json({ message: "Something went wrong" }));
+        console.error(err);
+        res.status(500).json({ message: "Something went wrong" });
     }
 });
 app.post("/todo", async (req, res) => {
@@ -34,9 +41,8 @@ app.post("/todo", async (req, res) => {
         });
     }
     catch (err) {
-        console.error(err instanceof Error
-            ? err.message
-            : res.status(500).json({ message: "Internal server error" }));
+        console.error(err);
+        res.status(500).json({ message: "Internal server error" });
     }
 });
 // QUERY ONE TODO
@@ -54,12 +60,8 @@ app.get("/todo/:id", async (req, res) => {
         });
     }
     catch (err) {
-        if (err instanceof Error) {
-            console.error(err.message);
-        }
-        else {
-            res.status(500).json({ message: "Server Error" });
-        }
+        console.error(err);
+        res.status(500).json({ message: "Server Error" });
     }
 });
 //UPDATE TODO

@@ -3,31 +3,29 @@ const openApiSpec = {
     info: {
         title: "Todo API",
         version: "1.0.0",
-        description: "API for creating, reading, updating, and deleting todos.",
+        description: "A REST API for creating, reading, updating, and deleting todos stored in PostgreSQL. " +
+            "Use the production or local server selector to choose where requests are sent.",
     },
-    servers: [{ url: "/" }],
+    servers: [
+        {
+            url: "https://todo-with-postgresql-7f2f.onrender.com",
+            description: "Production",
+        },
+        { url: "http://localhost:3000", description: "Local development" },
+    ],
     tags: [{ name: "Todos" }],
     paths: {
         "/todos": {
             get: {
                 tags: ["Todos"],
                 summary: "List all todos",
+                description: "Returns every todo currently stored in the database.",
                 responses: {
                     "200": {
                         description: "Todos retrieved successfully",
                         content: {
                             "application/json": {
-                                schema: {
-                                    type: "object",
-                                    properties: {
-                                        success: { type: "boolean", example: true },
-                                        count: { type: "integer", nullable: true, example: 2 },
-                                        data: {
-                                            type: "array",
-                                            items: { $ref: "#/components/schemas/Todo" },
-                                        },
-                                    },
-                                },
+                                schema: { $ref: "#/components/schemas/TodoListResponse" },
                             },
                         },
                     },
@@ -39,6 +37,7 @@ const openApiSpec = {
             post: {
                 tags: ["Todos"],
                 summary: "Create a todo",
+                description: "Creates a todo. The new todo starts incomplete.",
                 requestBody: {
                     required: true,
                     content: {
@@ -52,7 +51,7 @@ const openApiSpec = {
                         description: "Todo created successfully",
                         content: {
                             "application/json": {
-                                schema: { $ref: "#/components/schemas/TodoResponse" },
+                                schema: { $ref: "#/components/schemas/CreateTodoResponse" },
                             },
                         },
                     },
@@ -64,13 +63,14 @@ const openApiSpec = {
             get: {
                 tags: ["Todos"],
                 summary: "Get a todo by ID",
+                description: "Looks up a todo by its integer ID. If no todo matches, the response is still 200 with an empty data array.",
                 parameters: [{ $ref: "#/components/parameters/TodoId" }],
                 responses: {
                     "200": {
-                        description: "Todo lookup completed; data is empty when no todo matches",
+                        description: "Todo lookup completed",
                         content: {
                             "application/json": {
-                                schema: { $ref: "#/components/schemas/TodoResponse" },
+                                schema: { $ref: "#/components/schemas/TodoLookupResponse" },
                             },
                         },
                     },
@@ -82,6 +82,7 @@ const openApiSpec = {
             patch: {
                 tags: ["Todos"],
                 summary: "Update a todo",
+                description: "Replaces the todo title, content, and completed status. All three fields are required.",
                 parameters: [{ $ref: "#/components/parameters/TodoId" }],
                 requestBody: {
                     required: true,
@@ -109,6 +110,7 @@ const openApiSpec = {
             delete: {
                 tags: ["Todos"],
                 summary: "Delete a todo",
+                description: "Permanently deletes the todo with the specified ID.",
                 parameters: [{ $ref: "#/components/parameters/TodoId" }],
                 responses: {
                     "200": {
@@ -131,13 +133,14 @@ const openApiSpec = {
                 name: "id",
                 in: "path",
                 required: true,
-                description: "Todo identifier",
+                description: "Integer todo identifier",
                 schema: { type: "integer", example: 1 },
             },
         },
         schemas: {
             Todo: {
                 type: "object",
+                required: ["id", "title", "content", "completed"],
                 properties: {
                     id: { type: "integer", example: 1 },
                     title: { type: "string", example: "Buy groceries" },
@@ -159,13 +162,38 @@ const openApiSpec = {
                 properties: {
                     title: { type: "string", example: "Buy groceries" },
                     content: { type: "string", example: "Milk, bread, and eggs" },
-                    completed: { type: "boolean", example: false },
+                    completed: { type: "boolean", example: true },
                 },
             },
-            TodoMutationResponse: {
+            TodoListResponse: {
                 type: "object",
+                required: ["success", "count", "data"],
                 properties: {
                     success: { type: "boolean", example: true },
+                    count: { type: "integer", nullable: true, example: 1 },
+                    data: {
+                        type: "array",
+                        items: { $ref: "#/components/schemas/Todo" },
+                    },
+                },
+            },
+            CreateTodoResponse: {
+                type: "object",
+                required: ["sucess", "message", "data"],
+                properties: {
+                    sucess: { type: "boolean", example: true },
+                    message: { type: "string", example: "todo created" },
+                    data: {
+                        type: "array",
+                        items: { $ref: "#/components/schemas/Todo" },
+                    },
+                },
+            },
+            TodoLookupResponse: {
+                type: "object",
+                required: ["sucess", "message", "data"],
+                properties: {
+                    sucess: { type: "boolean", example: true },
                     message: { type: "string", example: "Todo fetched" },
                     data: {
                         type: "array",
@@ -173,11 +201,12 @@ const openApiSpec = {
                     },
                 },
             },
-            TodoResponse: {
+            TodoMutationResponse: {
                 type: "object",
+                required: ["success", "message", "data"],
                 properties: {
-                    sucess: { type: "boolean", example: true },
-                    message: { type: "string", example: "Todo created" },
+                    success: { type: "boolean", example: true },
+                    message: { type: "string", example: "Todo updated" },
                     data: {
                         type: "array",
                         items: { $ref: "#/components/schemas/Todo" },
@@ -186,6 +215,7 @@ const openApiSpec = {
             },
             Error: {
                 type: "object",
+                required: ["message"],
                 properties: { message: { type: "string", example: "Todo not found" } },
             },
         },

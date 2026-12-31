@@ -13,7 +13,15 @@ app.use(
   }),
 );
 
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openApiSpec, { customSiteTitle: "Todo API Documentation" }),
+);
+
+app.get("/api-docs.json", (_req, res) => {
+  res.json(openApiSpec);
+});
 
 app.get("/", (req, res) => {
   res.redirect("/api-docs");
@@ -28,11 +36,8 @@ app.get("/todos", async (req: Request, res: Response) => {
       data: data.rows,
     });
   } catch (err) {
-    console.error(
-      err instanceof Error
-        ? err.message
-        : res.status(500).json({ message: "Something went wrong" }),
-    );
+    console.error(err);
+    res.status(500).json({ message: "Something went wrong" });
   }
 });
 
@@ -49,11 +54,8 @@ app.post("/todo", async (req: Request, res: Response) => {
       data: data.rows,
     });
   } catch (err: unknown) {
-    console.error(
-      err instanceof Error
-        ? err.message
-        : res.status(500).json({ message: "Internal server error" }),
-    );
+    console.error(err);
+    res.status(500).json({ message: "Internal server error" });
   }
 });
 
@@ -71,11 +73,8 @@ app.get("/todo/:id", async (req: Request, res: Response) => {
       data: data.rows,
     });
   } catch (err: unknown) {
-    if (err instanceof Error) {
-      console.error(err.message);
-    } else {
-      res.status(500).json({ message: "Server Error" });
-    }
+    console.error(err);
+    res.status(500).json({ message: "Server Error" });
   }
 });
 
